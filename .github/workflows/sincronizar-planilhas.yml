@@ -1,0 +1,57 @@
+name: Sincronizar planilhas das BCS
+
+# A cada 30 minutos lê as planilhas da pasta "PLANILHAS BCS - MONITORAMENTO"
+# no Google Drive, calcula o status de cada BCS/mês e atualiza o Supabase
+# (tabela status_mensal). Assim, quando um comandante preenche a planilha,
+# o painel reflete em até ~30 minutos, sem digitação manual.
+#
+# Configure em Settings > Secrets and variables > Actions (veja o README,
+# "Passo 5"):
+#   Segredo  GOOGLE_SERVICE_ACCOUNT_JSON  chave JSON da conta de serviço
+#   Segredo  SUPABASE_SERVICE_ROLE_KEY    chave service_role do Supabase
+#   Variável SUPABASE_URL                 Project URL (já usada no keep-alive)
+#   Variável DRIVE_FOLDER_ID              (opcional) id da pasta no Drive;
+#                                         sem ela usa a pasta atual do CGTD
+#
+# ATENÇÃO: a chave JSON e a service_role só podem existir nesses segredos.
+# Nunca as coloque no repositório, no site ou em mensagens.
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sincronizar-planilhas
+  cancel-in-progress: false
+
+jobs:
+  sincronizar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o repositório
+        uses: actions/checkout@v4
+
+      - name: Preparar o Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependências
+        run: pip install --quiet openpyxl requests google-auth
+
+      - name: Sincronizar Drive -> Supabase
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          DRIVE_FOLDER_ID: ${{ vars.DRIVE_FOLDER_ID }}
+        run: |
+          if [ -z "$GOOGLE_SERVICE_ACCOUNT_JSON" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ] || [ -z "$SUPABASE_URL" ]; then
+            echo "::error::Faltam configurações: segredos GOOGLE_SERVICE_ACCOUNT_JSON e SUPABASE_SERVICE_ROLE_KEY e variável SUPABASE_URL (veja o README, Passo 5)."
+            exit 1
+          fi
+          python3 scripts/sincronizar-planilhas.py
