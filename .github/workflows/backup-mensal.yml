@@ -1,0 +1,69 @@
+name: Backup mensal criptografado
+
+# Backup MENSAL do banco (dia 1), criptografado com senha e guardado na
+# pasta backups/ deste repositório. Como o repositório do plano gratuito é
+# público, o backup NUNCA vai em claro: sem a senha, o arquivo é inútil.
+#
+# Para mudar para TRIMESTRAL: troque o cron abaixo para "23 6 1 */3 *"
+# (dia 1 de jan/abr/jul/out). Para rodar na hora: aba Actions > este
+# workflow > Run workflow.
+#
+# Configure em Settings > Secrets and variables > Actions:
+#   Segredo SUPABASE_DB_URL    conexão do banco (Supabase > Connect >
+#                              Session pooler; troque [YOUR-PASSWORD])
+#   Segredo BACKUP_PASSPHRASE  senha forte do backup (guarde fora do GitHub!)
+
+on:
+  schedule:
+    - cron: "23 6 1 * *" # dia 1 de cada mês, 06:23 UTC (03:23 em Salvador)
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o repositório
+        uses: actions/checkout@v4
+
+      - name: Gerar e criptografar o backup
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::Configure os segredos SUPABASE_DB_URL e BACKUP_PASSPHRASE (veja o README)."
+            exit 1
+          fi
+          mkdir -p backups
+          arquivo="backups/backup-$(date +%Y-%m).sql.gz.enc"
+          # pg_dump dentro do contêiner oficial do Postgres (versão recente,
+          # compatível com o Supabase). Só o esquema public (dados do painel);
+          # usuários do Auth são recriáveis pelo administrador.
+          docker run --rm -e PGCONNECT_TIMEOUT=30 postgres:17 \
+            pg_dump "$SUPABASE_DB_URL" \
+              --schema=public --no-owner --no-privileges --clean --if-exists \
+            | gzip -9 \
+            | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 \
+                -pass env:BACKUP_PASSPHRASE -out "$arquivo"
+          ls -lh "$arquivo"
+          # Falha se o arquivo ficar pequeno demais (dump vazio/erro silencioso).
+          tamanho=$(stat -c%s "$arquivo")
+          if [ "$tamanho" -lt 1024 ]; then
+            echo "::error::Backup suspeito de estar vazio ($tamanho bytes)."
+            exit 1
+          fi
+
+      - name: Guardar o backup no repositório
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add backups/
+          if git diff --cached --quiet; then
+            echo "Nenhuma alteração para guardar."
+          else
+            git commit -m "Backup mensal criptografado $(date +%Y-%m)"
+            git push
+          fi

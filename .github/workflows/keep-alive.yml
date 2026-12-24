@@ -1,0 +1,38 @@
+name: Keep-alive do Supabase
+
+# Consulta diária leve à tabela "saude" para o projeto gratuito do Supabase
+# não pausar por inatividade (pausa após ~1 semana sem atividade no banco).
+# Usa somente a chave pública (anon). Nunca use a service_role aqui.
+#
+# Configure em Settings > Secrets and variables > Actions:
+#   Variável SUPABASE_URL       ex.: https://abcdefgh.supabase.co
+#   Segredo  SUPABASE_ANON_KEY  chave "anon public" (Settings > API no Supabase)
+
+on:
+  schedule:
+    - cron: "17 9 * * *" # todos os dias, 09:17 UTC (06:17 em Salvador)
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  consultar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consultar tabela saude
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Configure a variável SUPABASE_URL e o segredo SUPABASE_ANON_KEY (veja o README)."
+            exit 1
+          fi
+          codigo=$(curl -s -o /tmp/resposta.json -w "%{http_code}" \
+            "$SUPABASE_URL/rest/v1/saude?select=id,mensagem" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY")
+          echo "HTTP $codigo"
+          cat /tmp/resposta.json
+          test "$codigo" = "200"
