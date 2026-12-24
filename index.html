@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Monitoramento das BCS | CGTD · DPCDH · PMBA</title>
+  <meta name="description" content="Painel restrito de acompanhamento das Bases Comunitárias de Segurança da Bahia. Acesso somente para pessoas convidadas da equipe do CGTD.">
+  <meta name="theme-color" content="#1f5fa8">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="css/estilo.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
+  <script src="js/config.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-5 7 5v12M10 21v-5h4v5M9 11h.01M15 11h.01"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h16M9 15v-3m5 3V8m5 7V5"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.3 2.3 4.7-4.6"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="m12 3 9 16a1 1 0 0 1-.9 1.5H3.9A1 1 0 0 1 3 19l9-16Z"/><path d="M12 9v4m0 4h.01"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s7-3.5 7-10V5l-7-3-7 3v7c0 6.5 7 10 7 10Z"/><path d="m9 12 2 2 4-4"/></symbol>
+  </svg>
+
+  <!-- Tela: configuração pendente -->
+  <section id="tela-config" class="tela-centro" hidden>
+    <article class="card cartao-centro">
+      <img class="logo-centro" src="assets/logo-dpcdh.jpg" alt="Logomarca do DPCDH">
+      <h1>Monitoramento das BCS</h1>
+      <p class="muted">Configuração pendente: este site ainda não foi ligado ao Supabase.</p>
+      <ol class="passos">
+        <li>Crie o projeto gratuito no Supabase e rode <code>supabase/schema.sql</code> no SQL Editor.</li>
+        <li>Publique as Edge Functions <code>visualizador</code> e <code>admin-usuarios</code>.</li>
+        <li>Abra <code>js/config.js</code> e cole a <strong>Project URL</strong> e a chave <strong>anon public</strong> (Settings → API).</li>
+        <li>Envie a alteração ao GitHub e recarregue esta página.</li>
+      </ol>
+      <p class="info"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
+      <span>O passo a passo completo está no <strong>README.md</strong> do projeto. Nunca cole a chave <code>service_role</code> no site.</span></p>
+    </article>
+  </section>
+
+  <!-- Tela: login -->
+  <section id="tela-login" class="tela-centro" hidden>
+    <article class="card cartao-centro">
+      <div class="logos-centro">
+        <img src="assets/logo-dpcdh.jpg" alt="Logomarca do DPCDH">
+        <span class="institution-divider" aria-hidden="true"></span>
+        <img src="assets/logo-pmba.jpg" alt="Logomarca da PMBA">
+      </div>
+      <h1>Monitoramento das BCS</h1>
+      <p class="muted">CGTD · DPCDH · PMBA — acesso somente para pessoas convidadas da equipe.</p>
+      <form id="form-login" class="formulario" autocomplete="on">
+        <label class="field"><span>Matrícula</span>
+          <input id="login-matricula" name="username" type="text" required autocomplete="username"
+                 inputmode="text" placeholder="Sua matrícula">
+        </label>
+        <label class="field"><span>Senha</span>
+          <input id="login-senha" name="password" type="password" required
+                 autocomplete="current-password" placeholder="Sua senha">
+        </label>
+        <p id="login-erro" class="erro" role="alert" hidden></p>
+        <button class="button primary grande" type="submit" id="login-botao">Entrar</button>
+      </form>
+      <p class="muted pequeno">Esqueceu a senha? Peça a redefinição ao administrador do painel.</p>
+    </article>
+  </section>
+
+  <!-- Tela: troca obrigatória / voluntária de senha -->
+  <section id="tela-senha" class="tela-centro" hidden>
+    <article class="card cartao-centro">
+      <h1 id="senha-titulo">Defina sua senha</h1>
+      <p class="muted" id="senha-texto">No primeiro acesso, troque a senha temporária por uma senha só sua.</p>
+      <form id="form-senha" class="formulario">
+        <label class="field"><span>Nova senha (mínimo 8 caracteres)</span>
+          <input id="senha-nova" type="password" required minlength="8" autocomplete="new-password">
+        </label>
+        <label class="field"><span>Repita a nova senha</span>
+          <input id="senha-repete" type="password" required minlength="8" autocomplete="new-password">
+        </label>
+        <p id="senha-erro" class="erro" role="alert" hidden></p>
+        <button class="button primary grande" type="submit">Salvar nova senha</button>
+        <button class="button secondary" type="button" id="senha-cancelar" hidden>Cancelar</button>
+      </form>
+    </article>
+  </section>
+
+  <!-- Aplicativo -->
+  <div id="app" class="app-shell" hidden>
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-avatar" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></span>
+        <span><strong>Monitoramento BCS</strong><small>CGTD · DPCDH · PMBA</small></span>
+      </div>
+      <nav id="nav" aria-label="Navegação principal">
+        <p class="nav-caption">MONITORAMENTO</p>
+        <a class="nav-link" href="#visao-geral" data-page="visao-geral"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg><span>Visão geral</span></a>
+        <a class="nav-link" href="#bases" data-page="bases"><svg class="icon" aria-hidden="true"><use href="#i-building"/></svg><span>Bases por CPR</span></a>
+        <a class="nav-link" href="#graficos" data-page="graficos"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg><span>Gráficos</span></a>
+        <a class="nav-link" href="#alertas" data-page="alertas"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg><span>Alertas</span></a>
+        <p class="nav-caption" id="nav-caption-gestao" hidden>GESTÃO</p>
+        <a class="nav-link" href="#links" data-page="links" id="nav-links" hidden><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg><span>Link do visualizador</span></a>
+        <a class="nav-link" href="#administracao" data-page="administracao" id="nav-admin" hidden><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span>Administração</span></a>
+        <a class="nav-link" href="#auditoria" data-page="auditoria" id="nav-auditoria" hidden><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg><span>Auditoria</span></a>
+      </nav>
+      <div class="sidebar-footer" id="sidebar-usuario" hidden>
+        <span class="sidebar-footer-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span>
+        <span class="sidebar-usuario-texto">
+          <strong id="usuario-nome"></strong>
+          <small id="usuario-papel"></small>
+        </span>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar">
+        <div class="breadcrumb"><span>Monitoramento</span><strong id="breadcrumb-current">Visão geral</strong></div>
+        <div class="topbar-acoes">
+          <span id="selo-visualizador" class="selo-visualizador" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg> Acesso de visualização
+          </span>
+          <label class="field periodo" id="campo-periodo">
+            <span class="sr-only">Mês de referência</span>
+            <select id="periodo-mes" aria-label="Mês de referência"></select>
+          </label>
+          <label class="field periodo" id="campo-ano">
+            <span class="sr-only">Ano de referência</span>
+            <select id="periodo-ano" aria-label="Ano de referência"></select>
+          </label>
+          <button class="button secondary" type="button" id="botao-senha" hidden>Trocar senha</button>
+          <button class="button secondary" type="button" id="botao-sair" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg> Sair
+          </button>
+          <div class="institution" aria-label="Identidade visual">
+            <img src="assets/logo-dpcdh.jpg" alt="DPCDH">
+            <span class="institution-divider" aria-hidden="true"></span>
+            <img src="assets/logo-pmba.jpg" alt="PMBA">
+          </div>
+        </div>
+      </header>
+
+      <main id="conteudo" tabindex="-1">
+        <p id="aviso-mes" class="info" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
+          <span id="aviso-mes-texto"></span>
+          <button class="button primary" type="button" id="botao-criar-mes" hidden>Criar este mês</button>
+        </p>
+
+        <section id="visao-geral" aria-labelledby="overview-title">
+          <div class="hero">
+            <div class="hero-copy">
+              <p class="eyebrow"><span></span> PAINEL OPERACIONAL</p>
+              <h1 id="overview-title" tabindex="-1">Monitoramento das BCS</h1>
+              <p class="hero-description">Acompanhe o preenchimento das planilhas e os prazos das Bases Comunitárias de Segurança da Bahia.</p>
+              <p class="hero-period"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>
+                Referência: <strong id="referencia-texto"></strong></p>
+            </div>
+            <svg class="hero-art" viewBox="0 0 420 244" fill="none" aria-hidden="true">
+              <g stroke="#7fa9d6" stroke-opacity=".25">
+                <circle cx="270" cy="122" r="68"/><circle cx="270" cy="122" r="92" stroke-dasharray="3 6"/>
+                <circle cx="270" cy="122" r="113"/><circle cx="270" cy="122" r="140"/>
+              </g>
+              <path d="M270 70c12 10 28 14 43 17v31c0 24-18 42-43 55-25-13-43-31-43-55V87c15-3 31-7 43-17Z"
+                    fill="#e0ecfa" stroke="#1f5fa8" stroke-opacity=".64" stroke-width="1.5"/>
+              <path d="m252 121 12 12 24-24" stroke="#1f5fa8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <div class="section-heading">
+            <div><h2>Resumo do acompanhamento</h2><p>Situação consolidada das três planilhas mensais.</p></div>
+            <a class="text-action" href="#bases" data-page="bases">Ver todas as bases</a>
+          </div>
+          <div class="kpis" id="kpis"></div>
+
+          <div class="overview-grid">
+            <article class="card overview-card">
+              <div class="card-heading">
+                <div><h2>Status de preenchimento</h2><p>Distribuição das bases ativas por situação.</p></div>
+              </div>
+              <div class="chart-body">
+                <div class="donut" id="donut" aria-hidden="true">
+                  <div class="donut-center"><strong id="donut-total"></strong><span>bases ativas</span></div>
+                </div>
+                <ul class="legend" id="legenda"></ul>
+              </div>
+              <div class="card-footer"><a class="text-action" href="#graficos" data-page="graficos">Ver gráficos por regional</a></div>
+            </article>
+            <article class="card overview-card">
+              <div class="card-heading">
+                <div><h2>Próximos alertas</h2><p>Cadência mensal: 27 · último dia · 2 · 4 · prazo dia 5.</p></div>
+              </div>
+              <ul class="agenda" id="agenda"></ul>
+              <div class="card-footer"><a class="text-action" href="#alertas" data-page="alertas">Ver mensagens prontas</a></div>
+            </article>
+          </div>
+
+          <p class="info"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
+            <span><strong>Sobre os dados:</strong> 19 BCS cadastradas, 18 ativas — Águas Claras está desativada e fora do placar.
+            Campo em branco nas planilhas é pendência; 0 significa sem atividade.</span></p>
+        </section>
+
+        <section id="bases" hidden aria-labelledby="bases-title">
+          <div class="page-heading">
+            <p class="page-label">CADASTRO OPERACIONAL</p>
+            <h1 id="bases-title" tabindex="-1">Bases por CPR</h1>
+            <p>Consulte unidades e comandantes e acompanhe o status de cada planilha no mês selecionado.</p>
+          </div>
+          <article class="card">
+            <div class="table-tools">
+              <label class="field"><span>Buscar base</span>
+                <span class="search-field">
+                  <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+                  <input id="base-search" type="search" placeholder="Nome, unidade ou comandante">
+                </span>
+              </label>
+              <label class="field"><span>Comando regional</span>
+                <select id="base-region"><option value="">Todos os comandos</option></select>
+              </label>
+              <p id="table-count" class="result-count" role="status"></p>
+            </div>
+            <div class="table-key">
+              <span><strong>V</strong> Visitas e Reuniões</span>
+              <span><strong>P</strong> Projetos</span>
+              <span><strong>A</strong> Ações</span>
+              <span id="table-key-edicao">Clique em um status para alternar: preenchido → pendente → não verificado.</span>
+            </div>
+            <p class="empty" id="table-empty" hidden>Nenhuma base encontrada. Tente outro termo ou comando.</p>
+            <div class="table-scroll" id="table-wrap">
+              <table id="tabela-bases" aria-label="Bases Comunitárias de Segurança agrupadas por comando regional"></table>
+            </div>
+          </article>
+        </section>
+
+        <section id="graficos" hidden aria-labelledby="charts-title">
+          <div class="page-heading">
+            <p class="page-label">INDICADORES</p>
+            <h1 id="charts-title" tabindex="-1">Gráficos por regional</h1>
+            <p>Compare o preenchimento das três planilhas entre os comandos regionais.</p>
+          </div>
+          <article class="card page-card">
+            <div class="card-heading">
+              <div><h2>Preenchimento por comando</h2><p>As barras mostram a proporção de bases ativas em cada situação.</p></div>
+            </div>
+            <ul class="chart-key" id="chart-key" aria-label="Legenda"></ul>
+            <div id="grafico-regional" class="regional-chart"></div>
+          </article>
+          <div class="status-groups" id="status-groups"></div>
+        </section>
+
+        <section id="alertas" hidden aria-labelledby="alerts-title">
+          <div class="page-heading">
+            <p class="page-label">COMUNICAÇÕES</p>
+            <h1 id="alerts-title" tabindex="-1">Alertas e mensagens</h1>
+            <p>Mensagens prontas para copiar e lançar no grupo dos comandantes, geradas das pendências do mês selecionado.</p>
+          </div>
+          <div class="message-list" id="mensagens"></div>
+        </section>
+
+        <section id="links" hidden aria-labelledby="links-title">
+          <div class="page-heading">
+            <p class="page-label">ACESSO DO VISUALIZADOR</p>
+            <h1 id="links-title" tabindex="-1">Link do visualizador</h1>
+            <p>Gere um link somente leitura para compartilhar (ex.: TC Muniz). O link aparece uma única vez: copie e envie por canal seguro. Você pode revogar a qualquer momento.</p>
+          </div>
+          <article class="card page-card">
+            <form id="form-link" class="formulario grade">
+              <label class="field"><span>Rótulo (quem vai usar)</span>
+                <input id="link-rotulo" type="text" value="TC Muniz" required maxlength="80">
+              </label>
+              <label class="field"><span>Validade (dias)</span>
+                <input id="link-dias" type="number" value="30" min="1" max="365" required>
+              </label>
+              <button class="button primary" type="submit">Gerar novo link</button>
+            </form>
+            <div id="link-gerado" class="link-gerado" hidden>
+              <label class="field"><span>Link gerado — copie agora, ele não será mostrado de novo</span>
+                <input id="link-gerado-url" type="text" readonly>
+              </label>
+              <button class="button primary" type="button" id="link-copiar">
+                <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg> Copiar link
+              </button>
+            </div>
+          </article>
+          <article class="card page-card">
+            <div class="card-heading"><div><h2>Links existentes</h2><p>Validade, acessos e revogação.</p></div></div>
+            <div class="table-scroll">
+              <table id="tabela-links" aria-label="Links de visualizador"></table>
+            </div>
+          </article>
+        </section>
+
+        <section id="administracao" hidden aria-labelledby="admin-title">
+          <div class="page-heading">
+            <p class="page-label">ADMINISTRAÇÃO</p>
+            <h1 id="admin-title" tabindex="-1">Usuários da equipe</h1>
+            <p>Somente o administrador cria, desativa e redefine senhas. A pessoa entra com matrícula + senha temporária e troca a senha no primeiro acesso.</p>
+          </div>
+          <article class="card page-card">
+            <form id="form-usuario" class="formulario grade">
+              <label class="field"><span>Matrícula</span>
+                <input id="usuario-matricula" type="text" required placeholder="Ex.: 30.123.456-7">
+              </label>
+              <label class="field"><span>Nome</span>
+                <input id="usuario-nome-input" type="text" required placeholder="Ex.: Sd Daniela">
+              </label>
+              <label class="field"><span>Papel</span>
+                <select id="usuario-papel-input">
+                  <option value="editor">Editor (edita dados e gera link)</option>
+                  <option value="administrador">Administrador (todos os acessos)</option>
+                </select>
+              </label>
+              <label class="field"><span>Senha temporária (mín. 8)</span>
+                <input id="usuario-senha-input" type="text" required minlength="8" autocomplete="off"
+                       placeholder="Entregue pessoalmente">
+              </label>
+              <button class="button primary" type="submit">Criar usuário</button>
+            </form>
+          </article>
+          <article class="card page-card">
+            <div class="card-heading"><div><h2>Equipe cadastrada</h2><p>Matrícula, papel e situação.</p></div></div>
+            <div class="table-scroll">
+              <table id="tabela-usuarios" aria-label="Usuários da equipe"></table>
+            </div>
+          </article>
+        </section>
+
+        <section id="auditoria" hidden aria-labelledby="auditoria-title">
+          <div class="page-heading">
+            <p class="page-label">CONTROLE DE ACESSO</p>
+            <h1 id="auditoria-title" tabindex="-1">Auditoria</h1>
+            <p>Quem acessou e o que fez: logins, alterações de status, links e acessos do visualizador. Visível só para o administrador.</p>
+          </div>
+          <article class="card page-card">
+            <div class="table-tools auditoria-ferramentas">
+              <label class="field"><span>Pessoa</span>
+                <input id="auditoria-pessoa" type="search" placeholder="Nome ou matrícula">
+              </label>
+              <label class="field"><span>Ação</span>
+                <select id="auditoria-acao">
+                  <option value="">Todas</option>
+                  <option value="login">Login</option>
+                  <option value="logout">Logout</option>
+                  <option value="status_alterado">Status alterado</option>
+                  <option value="status_criado">Mês/status criado</option>
+                  <option value="link_visualizador_criado">Link criado</option>
+                  <option value="link_visualizador_revogado">Link revogado</option>
+                  <option value="acesso_visualizador">Acesso do visualizador</option>
+                  <option value="usuario_criado">Usuário criado</option>
+                  <option value="usuario_desativado">Usuário desativado</option>
+                  <option value="usuario_reativado">Usuário reativado</option>
+                  <option value="senha_redefinida_pelo_admin">Senha redefinida</option>
+                  <option value="senha_alterada">Senha alterada</option>
+                </select>
+              </label>
+              <label class="field"><span>De</span><input id="auditoria-de" type="date"></label>
+              <label class="field"><span>Até</span><input id="auditoria-ate" type="date"></label>
+              <button class="button secondary" type="button" id="auditoria-exportar">Exportar CSV</button>
+            </div>
+            <p id="auditoria-contagem" class="result-count" role="status"></p>
+            <div class="table-scroll">
+              <table id="tabela-auditoria" aria-label="Registros de auditoria"></table>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="notice" id="notice" role="status" aria-live="polite"></div>
+</body>
+</html>
