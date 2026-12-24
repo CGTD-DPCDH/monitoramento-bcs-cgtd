@@ -60,7 +60,9 @@ supabase/functions/
 .github/workflows/
   keep-alive.yml            consulta diária (não pausar)
   backup-mensal.yml         backup mensal criptografado
+  sincronizar-planilhas.yml sincronização das planilhas (30 em 30 min)
 scripts/restaurar-backup.sh restauração do backup
+scripts/sincronizar-planilhas.py Drive -> Supabase (a cada 30 min)
 backups/                    backups mensais (.sql.gz.enc)
 ```
 
@@ -232,6 +234,105 @@ O backup roda sozinho todo **dia 1**. Para virar **trimestral**, edite
 
 A Sd Daniela, como editora, também pode gerar/revogar links e editar os
 status. Ela **não** vê a auditoria nem gerencia usuários.
+
+---
+
+## Passo 5 — Sincronização automática das planilhas (Drive → painel)
+
+Com este passo, o painel se atualiza sozinho: a cada **30 minutos** o
+GitHub lê as planilhas da pasta **PLANILHAS BCS - MONITORAMENTO** no
+Google Drive, calcula o status de cada BCS/mês pelos critérios do CGTD
+e grava no Supabase. Quando um comandante preenche a planilha, o chip
+correspondente muda no painel em até ~30 minutos — sem ninguém digitar
+nada no site. A sincronização **nunca apaga dados** e cada alteração
+fica registrada na auditoria.
+
+Critérios aplicados (os mesmos da conferência manual):
+
+- **Visitas:** os 5 campos numéricos (residenciais, institucionais,
+  comerciais, solidárias e reuniões) **e** a justificativa preenchidos;
+  `0` conta como preenchido, branco é pendência. Na planilha atual a
+  coluna de justificativa só existe de setembro em diante — nos meses
+  sem essa coluna, cobram-se só os 5 campos.
+- **Projetos/Ações:** linha **em andamento** (coluna "EM ANDAMENTO" =
+  Sim e "CONCLUÍDO" diferente de Sim) sem lançamento numérico no mês é
+  pendência (`0` conta como lançamento). Linha concluída não é cobrada.
+  Nenhuma linha cadastrada é pendência de cadastro (regulariza com uma
+  linha "NÃO SE APLICA" lançando `0`). Linha não concluída com o status
+  em branco é tratada como em andamento, para não esconder pendência.
+- **Águas Claras** (desativada) fica fora do placar.
+- Sincroniza de janeiro até o mês corrente; em janeiro, inclui também
+  dezembro do ano anterior (fechamento). Meses futuros não viram
+  pendência.
+
+### 5.1 Criar a conta de serviço no Google Cloud (gratuito)
+
+É uma "conta robô" só de leitura, para o GitHub ler a pasta do Drive.
+
+1. Acesse [console.cloud.google.com](https://console.cloud.google.com)
+   com a conta Google institucional e crie um projeto (ex.:
+   `monitoramento-bcs-cgtd`). Não precisa ativar faturamento.
+2. No menu, **APIs e serviços → Biblioteca** → procure **Google Drive
+   API** → **Ativar**.
+3. **APIs e serviços → Credenciais → Criar credenciais → Conta de
+   serviço**. Nome sugerido: `sincronizacao-planilhas`. Não precisa dar
+   nenhum papel (permissão) no projeto — clique em **Continuar** e
+   **Concluir**.
+4. Na lista de contas de serviço, clique na criada → aba **Chaves** →
+   **Adicionar chave → Criar nova chave → JSON → Criar**. Um arquivo
+   `.json` será baixado: é a chave da conta robô. Guarde bem e **não**
+   envie por chat/e-mail nem coloque no repositório.
+5. Anote o **e-mail da conta de serviço** (algo como
+   `sincronizacao-planilhas@monitoramento-bcs-cgtd.iam.gserviceaccount.com`),
+   visível na lista de contas de serviço e dentro do arquivo JSON
+   (campo `client_email`).
+
+### 5.2 Compartilhar a pasta do Drive com a conta robô
+
+1. No Google Drive, clique com o botão direito na pasta **PLANILHAS BCS
+   - MONITORAMENTO** → **Compartilhar**.
+2. Cole o e-mail da conta de serviço, permissão **Leitor** (somente
+   leitura), desmarque "Notificar pessoas" se aparecer, e confirme.
+
+A conta robô passa a enxergar somente essa pasta e o conteúdo dela —
+nada mais do Drive.
+
+### 5.3 Cadastrar os segredos no GitHub
+
+No repositório: **Settings → Secrets and variables → Actions** → aba
+**Secrets** → **New repository secret**, um de cada vez:
+
+| Nome | Valor |
+|---|---|
+| `GOOGLE_SERVICE_ACCOUNT_JSON` | **Todo o conteúdo** do arquivo JSON baixado no passo 5.1 (abra o arquivo, copie tudo e cole) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Chave **service_role** do Supabase: painel do projeto → **Settings → API** → chave `service_role` (clique em revelar e copie) |
+
+A variável `SUPABASE_URL` já existe (Passo 3). Opcional: variável
+`DRIVE_FOLDER_ID` com o id da pasta, se um dia a pasta mudar — sem ela,
+o script usa a pasta atual do CGTD.
+
+> ⚠️ A chave JSON e a `service_role` são senhas mestras dos seus dados.
+> Elas só podem existir nesses **segredos do GitHub** (que ninguém lê
+> depois de salvos). Nunca as coloque no código, no site, em planilhas
+> ou em mensagens. Depois de colar o JSON no segredo, apague o arquivo
+> baixado do computador ou guarde-o num cofre de senhas.
+
+### 5.4 Testar
+
+1. No repositório, aba **Actions** → **Sincronizar planilhas das BCS** →
+   **Run workflow** → **Run workflow**.
+2. Aguarde terminar **verde** e abra o log: ele lista, base a base e
+   mês a mês, o status calculado (V/P/A) e o motivo de cada pendência
+   (campo faltando ou projeto/ação sem lançamento).
+3. Abra o painel e confira se os chips batem com as planilhas.
+4. Daí em diante roda sozinho a cada 30 minutos. Se faltar alguma
+   planilha na pasta, a execução termina em vermelho com a lista do que
+   falta — e **nada é gravado**, para não sujar o painel com dados
+   parciais.
+
+Observação: os chips continuam editáveis manualmente no painel, mas a
+próxima sincronização (≤ 30 min) sobrescreve com o que estiver nas
+planilhas — a planilha é a fonte oficial.
 
 ---
 
